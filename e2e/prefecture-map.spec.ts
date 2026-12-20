@@ -30,6 +30,36 @@ type Diagnostics = {
 };
 
 test.describe("prefecture map acceptance", () => {
+  test("renders the home globe and keeps the selected prefecture across projections", async ({ page }) => {
+    test.setTimeout(60_000);
+    const network = await installLocalNetworkGuard(page);
+    const shaderErrors: string[] = [];
+    page.on("console", message => {
+      if (/Shader Error|INVALID_OPERATION|program not valid/.test(message.text())) {
+        shaderErrors.push(message.text());
+      }
+    });
+    await page.setViewportSize({ width: 1672, height: 941 });
+    await page.goto("/");
+    await expect(page.locator('main[data-state="ready"] canvas')).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByText("6,610,315", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /新潟県.*514,100/ }).click();
+    await expect(page.getByRole("heading", { name: /新潟県.*全国1位/ })).toBeVisible();
+    await expect(page).toHaveURL(/selected=prefecture%3Aniigata&projection=3d/);
+    await page.reload();
+    await expect(page.getByText("全国の7.8%を占めます。")).toBeVisible();
+    await page.getByRole("button", { name: "2D", exact: true }).click();
+    await expect(page.locator('[data-testid="jp-operations-map-canvas"]:visible')).toHaveCount(1);
+    await expect(page).toHaveURL(/selected=prefecture%3Aniigata&projection=2d/);
+    await page.getByRole("button", { name: "3D", exact: true }).click();
+    await expect(page.locator('main[data-state="ready"]')).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("navigation", { name: "収穫量上位5道県" }).getByText("北海道").click();
+    await expect(page.getByRole("heading", { name: /北海道.*全国2位/ })).toBeVisible();
+    expect(shaderErrors).toEqual([]);
+    expect(network.unexpected).toEqual([]);
+  });
+
   for (const viewport of VIEWPORTS) {
     test(`renders in-region labels without forcing collisions at ${viewport.width}x${viewport.height}`, async ({ page }, testInfo) => {
       const network = await installLocalNetworkGuard(page);

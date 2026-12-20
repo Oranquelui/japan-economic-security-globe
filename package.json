@@ -19,6 +19,7 @@
     "test:e2e:logistics": "playwright test e2e/logistics-road-conditions.spec.ts"
   },
   "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
     "@react-three/fiber": "^9.1.2",
     "clsx": "^2.1.1",
     "d3-force": "^3.0.0",

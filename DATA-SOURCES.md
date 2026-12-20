@@ -50,6 +50,18 @@ The prefecture choropleth separates official metric data from non-official map g
 
 Natural Earth describes Admin-1 as beta and generally uses de facto boundaries. The generalized prefecture polygons do not express the Japanese government's position on territory or jurisdiction. They are not legal, surveying, cadastral, or boundary-determination data and must not be used for precise administrative-boundary confirmation.
 
+## 3D relief
+
+The two local relief textures under `public/globe/` are derived from
+[Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) accessed on
+2026-12-20. Global GMTED2010 and SRTM terrain data courtesy of the U.S.
+Geological Survey. Global ETOPO1 terrain data courtesy of the U.S. National
+Oceanic and Atmospheric Administration. See the [provider credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+`node scripts/build-globe-relief.mjs` converts the Terrarium elevations into shaded
+relief in Web Mercator. The colors and lighting are illustrative. Selection and
+the outlines use the Natural Earth geometry described above.
+
 ## Site-level statement
 
 The public site should explain that:

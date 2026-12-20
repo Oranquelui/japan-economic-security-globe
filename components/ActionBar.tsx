@@ -6,12 +6,14 @@ import { ShellMenu } from "./ShellMenu";
 interface ActionBarProps {
   currentViewLabel: string;
   sharePath: string;
+  onGlobe?: () => void;
   themePalette: ThemePalette;
 }
 
 export function ActionBar({
   currentViewLabel,
   sharePath,
+  onGlobe,
   themePalette
 }: ActionBarProps) {
   return (
@@ -39,7 +41,15 @@ export function ActionBar({
         </p>
       </div>
 
-      <ShellMenu sharePath={sharePath} themePalette={themePalette} />
+      <div className="flex items-center gap-5">
+        {onGlobe && (
+          <div className="flex rounded-full border border-slate-500 text-sm">
+            <span className="rounded-full bg-white px-5 py-1.5 text-slate-950">2D</span>
+            <button onClick={onGlobe} className="rounded-full px-5 py-1.5 hover:bg-white/10">3D</button>
+          </div>
+        )}
+        <ShellMenu sharePath={sharePath} themePalette={themePalette} />
+      </div>
     </header>
   );
 }

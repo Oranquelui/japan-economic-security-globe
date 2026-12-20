@@ -1,11 +1,16 @@
 import type { MetricSeriesPoint } from "../types/presentation";
 
-export function RiceReadingPanel({series,onSelect}:{series:MetricSeriesPoint[];onSelect:(id:string)=>void}) {
-  const valid=series.filter(p=>Number.isFinite(p.value));
+export function summarizeRiceHarvest(series: MetricSeriesPoint[]) {
+  const valid=series.filter(p=>Number.isFinite(p.value)).sort((a,b)=>b.value-a.value);
   const total=valid.reduce((sum,p)=>sum+p.value,0);
-  const top=[...valid].sort((a,b)=>b.value-a.value).slice(0,5);
+  const top=valid.slice(0,5);
   const complete=valid.length===47&&total>0;
   const share=complete?(top.reduce((sum,p)=>sum+p.value,0)/total*100).toFixed(1):null;
+  return { valid, total, top, complete, share };
+}
+
+export function RiceReadingPanel({series,onSelect}:{series:MetricSeriesPoint[];onSelect:(id:string)=>void}) {
+  const {total,top,complete,share}=summarizeRiceHarvest(series);
   return <section className="rice-reading" aria-label="収穫量の地域差">
     <p className="rice-reading-kicker">コメ / 令和5年産（2023年）</p>
     <h2>食卓を支える産地を、<br/>地図で比べる。</h2>

@@ -21,7 +21,7 @@ export async function AppPage({ locale, searchParams }: AppPageProps) {
   const roadOperationsDataset = buildRoadOperationsAcceptanceDataset(loadSeedRoadOperations());
   const resolvedSearchParams = await searchParams;
   const initialUrlState = parseOperationsUrlState(resolvedSearchParams);
-  const hasExplicitUrlState = ["theme", "layer", "mode", "view", "selected"].some((key) => {
+  const hasExplicitUrlState = ["theme", "layer", "mode", "view", "selected", "projection"].some((key) => {
     const value = resolvedSearchParams[key];
 
     return Array.isArray(value) ? value.some(Boolean) : Boolean(value);
@@ -34,7 +34,7 @@ export async function AppPage({ locale, searchParams }: AppPageProps) {
       graph={graph}
       hasExplicitUrlState={hasExplicitUrlState}
       homepageMode={homepageMode}
-      initialUrlState={initialUrlState}
+      initialUrlState={hasExplicitUrlState ? initialUrlState : { ...initialUrlState, projection: "3d" }}
       locale={resolvedLocale}
       liveLogisticsEvents={liveLogisticsEvents}
       rankingSignals={rankingSignals}

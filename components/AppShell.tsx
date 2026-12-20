@@ -48,6 +48,7 @@ import {
 import { summarizeSourceStatus } from "../lib/official/source-freshness";
 import type { TransportSelection } from "./transport/TransportWorkspace";
 import { RiceReadingPanel } from "./RiceReadingPanel";
+import { RiceGlobe } from "./globe/RiceGlobe";
 import { RICE_HARVEST_BINS, RICE_MISSING_COLOR } from "../lib/presentation/rice-harvest-scale";
 import { ActionBar } from "./ActionBar";
 import { ComparisonPanel } from "./ComparisonPanel";
@@ -174,6 +175,7 @@ export function AppShell({
     workspaceView: resolvedInitialWorkspaceView
   };
   const [themeId, setThemeId] = useState<ThemeId>(resolvedInitialState.themeId);
+  const [projection, setProjection] = useState(initialUrlState.projection);
   const [selectedId, setSelectedId] = useState<string | null>(resolvedInitialState.selectedId);
   const [mapPopupAnchor, setMapPopupAnchor] = useState<MapPopupAnchor | null>(null);
   const [layerId, setLayerId] = useState(resolvedInitialState.layerId);
@@ -317,12 +319,13 @@ export function AppShell({
   const currentViewLabel = [themeLabel, activeLayer.label, activeLayer.periodLabel].join(" / ");
   const serializedState = serializeOperationsUrlState({
     themeId,
+    projection,
     selectedId: validSelectedId,
     layerId: activeLayer.id,
     mapModeOverride,
     workspaceView
   });
-  const sharePath = serializedState ? `${pathname}?${serializedState}` : pathname;
+  const sharePath = serializedState ? `${pathname}?${serializedState}` : `${pathname}?projection=2d`;
   const shellStyle = {
     background: themePalette.surfaceCanvas,
     "--ops-accent": themePalette.accent,
@@ -372,6 +375,7 @@ export function AppShell({
   useEffect(() => {
     const serialized = serializeOperationsUrlState({
       themeId,
+      projection,
       selectedId: validSelectedId,
       layerId: activeLayer.id,
       mapModeOverride,
@@ -385,7 +389,7 @@ export function AppShell({
 
     initialSerializedRef.current = serialized;
     router.replace(serialized ? `${pathname}?${serialized}` : pathname, { scroll: false });
-  }, [activeLayer.id, layerId, mapModeOverride, pathname, router, themeId, validSelectedId, workspaceView, legacyLogistics, transportSelection]);
+  }, [activeLayer.id, layerId, mapModeOverride, pathname, router, themeId, validSelectedId, workspaceView, legacyLogistics, transportSelection, projection]);
 
   function handleThemeChange(nextThemeId: ThemeId) {
     setLegacyLogistics(false);
@@ -549,11 +553,15 @@ export function AppShell({
     });
   }
 
+  const canUseGlobe = activeLayer.id === "rice-harvest" && !mapModeOverride && workspaceView === "map";
+  const globeVisible = canUseGlobe && projection === "3d";
+
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
       if (event.key !== "Escape") {
         return;
       }
+      if (globeVisible) return;
 
       if (workspaceView === "signals" || workspaceView === "comparison") {
         event.preventDefault();
@@ -569,7 +577,28 @@ export function AppShell({
 
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
-  }, [isEvidenceOpen, workspaceView]);
+  }, [isEvidenceOpen, workspaceView, globeVisible]);
+
+  if (globeVisible) {
+    return <RiceGlobe
+      series={metricSeries}
+      selectedId={validSelectedId}
+      onSelect={setSelectedId}
+      onFlat={() => {
+        setEvidenceOpen(Boolean(validSelectedId));
+        setProjection("2d");
+      }}
+      onThemeChange={handleThemeChange}
+      layers={workspace.layers}
+      onLayerChange={id => {
+        handleCloseDetail();
+        setEvidenceOpen(false);
+        handleLayerChange(id);
+      }}
+      sourceUrl={view.sources.find(s => s.id === activeLayer.sourceIds[0])?.url}
+      sharePath={sharePath}
+    />;
+  }
 
   if (themeId === "logistics" && !legacyLogistics) {
     return <TransportWorkspace initialSelection={transportSelection} onChange={setTransportSelection} onThemeChange={handleThemeChange} onOpenLegacy={()=>{setLegacyLogistics(true);setWorkspaceView("signals");}} />;
@@ -582,6 +611,7 @@ export function AppShell({
 
       <ActionBar
         currentViewLabel={currentViewLabel}
+        onGlobe={canUseGlobe ? () => setProjection("3d") : undefined}
         sharePath={sharePath}
         themePalette={themePalette}
       />
@@ -766,6 +796,8 @@ export function AppShell({
             />
           </section>
           <section className="flex gap-2 overflow-auto px-4">
+            {canUseGlobe && <button type="button" onClick={() => setProjection("3d")}
+              className="rounded-full border border-amber-300 px-4 text-sm text-amber-200">3D</button>}
             {THEME_IDS.map((id) => {
               const theme = getThemeLabel(id);
               const isActive = id === themeId;

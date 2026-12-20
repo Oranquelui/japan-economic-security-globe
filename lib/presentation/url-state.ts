@@ -16,6 +16,7 @@ export interface OperationsUrlState {
   layerId: SemanticLayerId;
   mapModeOverride: OperationMapMode | null;
   workspaceView: WorkspaceView;
+  projection?: "2d" | "3d";
   transportCategory?: TransportCategory;
   transportRegion?: string;
   transportRouteId?: string;
@@ -42,6 +43,7 @@ export function parseOperationsUrlState(
   const mode = getValue(source, "mode");
   const view = getValue(source, "view");
   const selected = getValue(source, "selected");
+  const projection = getValue(source, "projection");
   const themeId = isThemeId(theme) ? theme : DEFAULT_OPERATIONS_URL_STATE.themeId;
   const semanticLayer = getLayerDefinition(themeId, layer);
   const legacyPresentation = !semanticLayer && isOperationMapMode(mode)
@@ -53,6 +55,7 @@ export function parseOperationsUrlState(
   const transportRoute = TRANSPORT_ROUTES.find(r => r.id === getValue(source, "route"));
   const region = getValue(source, "region");
   return {
+    ...(projection === "2d" || projection === "3d" ? { projection } : {}),
     ...(themeId === "logistics" && isTransportCategory(transport) ? {
       transportCategory: transport,
       transportRegion: TRANSPORT_REGIONS.some(r=>r.id===region) ? region! : "japan",
@@ -85,6 +88,9 @@ export function serializeOperationsUrlState(state: OperationsUrlState): string {
 
   if (state.selectedId) {
     params.set("selected", state.selectedId);
+  }
+  if (state.projection && state.layerId === "rice-harvest" && !state.mapModeOverride) {
+    params.set("projection", state.projection);
   }
 
   if (state.themeId === "logistics" && state.transportCategory) {
